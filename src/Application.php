@@ -6,7 +6,8 @@ namespace ChernegaSergiy\BatteryBot;
 
 use ChernegaSergiy\BatteryBot\Config\Configuration;
 use ChernegaSergiy\BatteryBot\Logger\LoggerInterface;
-use ChernegaSergiy\BatteryBot\Service\BatteryReader;
+use ChernegaSergiy\BatteryBot\Service\BatteryReaderInterface;
+use ChernegaSergiy\BatteryBot\Service\BatteryReaderFactory;
 use ChernegaSergiy\BatteryBot\Service\MessageFormatter;
 use ChernegaSergiy\BatteryBot\Service\TelegramClient;
 
@@ -14,7 +15,7 @@ class Application
 {
     private Configuration $config;
     private LoggerInterface $logger;
-    private BatteryReader $batteryReader;
+    private BatteryReaderInterface $batteryReader;
     private TelegramClient $telegram;
     private MessageFormatter $formatter;
 
@@ -28,7 +29,7 @@ class Application
         $this->config = $config;
         $this->logger = $logger;
         
-        $this->batteryReader = new BatteryReader();
+        $this->batteryReader = BatteryReaderFactory::create();
         $this->formatter = new MessageFormatter();
         
         $this->telegram = new TelegramClient(
