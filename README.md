@@ -4,7 +4,7 @@
 
 This repository contains a robust PHP application for monitoring laptop battery status on Linux systems. It leverages the `sysfs` interface to read power supply data and sends notifications via Telegram. The project is built with strict adherence to modern PHP standards, including PSR-12 for coding style and PSR-3 for logging.
 
-## Key Features
+## Features
 
 - **Real-time Monitoring** via Linux sysfs interface.
 - **Telegram Notifications** for status updates and critical battery warnings.
