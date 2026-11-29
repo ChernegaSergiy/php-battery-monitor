@@ -2,6 +2,10 @@
 
 # Battery Monitor Bot
 
+[![Latest Stable Version](https://img.shields.io/packagist/v/chernegasergiy/battery-monitor.svg?label=Packagist&logo=packagist)](https://packagist.org/packages/chernegasergiy/battery-monitor)
+[![Total Downloads](https://img.shields.io/packagist/dt/chernegasergiy/battery-monitor.svg?label=Downloads&logo=packagist)](https://packagist.org/packages/chernegasergiy/battery-monitor)
+[![License](https://img.shields.io/packagist/l/chernegasergiy/battery-monitor.svg?label=Licence&logo=open-source-initiative)](https://packagist.org/packages/chernegasergiy/battery-monitor)
+
 This repository contains a robust PHP application for monitoring laptop battery status on Linux systems. It leverages the `sysfs` interface to read power supply data and sends notifications via Telegram. The project is built with strict adherence to modern PHP standards, including PSR-12 for coding style and PSR-3 for logging.
 
 ## Features
