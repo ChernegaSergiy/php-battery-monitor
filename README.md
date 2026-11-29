@@ -6,13 +6,13 @@ This repository contains a robust PHP application for monitoring laptop battery 
 
 ## Features
 
-- **Real-time Monitoring** via Linux sysfs interface.
-- **Telegram Notifications** for status updates and critical battery warnings.
-- **Object-Oriented Design** following SOLID principles.
-- **PSR-3 Logging** with a custom file-based logger implementation.
-- **Robust Error Handling** including retry logic for API requests.
-- **Strict Typing** utilizing PHP 8.1+ features.
-- **DTO Implementation** for type-safe data transfer between services.
+- **Real-time Monitoring**: Reads charge level, charging state, temperature, health and current draw directly from the Linux `sysfs` interface (`/sys/class/power_supply/battery/`).
+- **Telegram Notifications**: Sends a status message on startup, hourly at a configurable minute and on demand via an inline Refresh Data button, followed by a warning when the charge is at or below `critical_threshold`.
+- **Object-Oriented Design**: Separates responsibilities into `BatteryReader`, `MessageFormatter`, `TelegramClient` and `Configuration`, with the logger injected into `Application` through `LoggerInterface`.
+- **PSR-3 Logging**: Writes timestamped entries for all eight PSR-3 log levels to a file through `FileLogger`, with the context serialized as JSON.
+- **Robust Error Handling**: Retries failed Telegram API requests with a configurable attempt limit and delay, falls back to placeholder values when a battery parameter cannot be read, and keeps the main loop running after unexpected errors.
+- **Strict Typing**: Enables `strict_types` in every file and uses PHP 8.1 features such as `readonly` properties.
+- **DTO Implementation**: Passes battery state between `BatteryReader`, `MessageFormatter` and `Application` as an immutable `BatteryStatus` object.
 
 ## Requirements
 
