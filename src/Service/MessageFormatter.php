@@ -12,6 +12,7 @@ class MessageFormatter
         'AC' => 'Connected to charger',
         'Connected' => 'Connected',
         'USB' => 'Connected via USB',
+        'Dock' => 'Connected via dock',
         'Wireless' => 'Wireless charging',
         'Fast' => 'Fast charging',
         'N/A' => 'Not connected',

@@ -13,31 +13,61 @@ class TermuxBatteryReader implements BatteryReaderInterface
 
     public function read(): BatteryStatus
     {
-        $json = shell_exec(self::COMMAND);
-        
-        if ($json === null) {
-            throw new BatteryReadException('Failed to execute ' . self::COMMAND);
+        $command = self::commandPath();
+        if ($command === null) {
+            throw new BatteryReadException('Install the termux-api package to use ' . self::COMMAND);
+        }
+        if (!function_exists('exec')) {
+            throw new BatteryReadException('Termux battery monitoring requires PHP exec()');
         }
 
-        $data = json_decode($json, true);
-        
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new BatteryReadException('Invalid JSON response from ' . self::COMMAND);
+        exec(escapeshellarg($command), $output, $code);
+        if ($code !== 0) {
+            throw new BatteryReadException(self::COMMAND . " failed with exit code $code");
+        }
+
+        $data = json_decode(implode("\n", $output));
+        $percentage = $data->percentage ?? null;
+        if (!is_int($percentage) || $percentage < 0 || $percentage > 100 || isset($data->error)) {
+            throw new BatteryReadException('Invalid battery response from ' . self::COMMAND);
         }
 
         return new BatteryStatus(
-            (string) ($data['percentage'] ?? 'Unknown'),
-            (string) ($data['status'] ?? 'Unknown'),
-            (float) ($data['temperature'] ?? 0),
-            (string) ($data['plugged'] ?? 'N/A'),
-            (string) ($data['health'] ?? 'N/A'),
-            (string) ($data['current'] ?? 'N/A')
+            (string) $percentage,
+            self::label($data->status ?? null),
+            is_numeric($data->temperature ?? null) ? (float) $data->temperature : null,
+            match ($data->plugged ?? null) {
+                'PLUGGED_AC' => 'AC',
+                'PLUGGED_USB' => 'USB',
+                'PLUGGED_WIRELESS' => 'Wireless',
+                'PLUGGED_DOCK' => 'Dock',
+                'UNPLUGGED' => 'N/A',
+                default => 'Unknown',
+            },
+            self::label($data->health ?? null),
+            is_numeric($data->current ?? null) ? (string) $data->current : 'N/A'
         );
+    }
+
+    private static function label(mixed $value): string
+    {
+        return is_string($value) ? ucfirst(strtolower(str_replace('_', ' ', $value))) : 'Unknown';
     }
 
     public static function isAvailable(): bool
     {
-        $output = @shell_exec('which ' . self::COMMAND);
-        return !empty($output) && strpos($output, self::COMMAND) !== false;
+        return self::commandPath() !== null;
+    }
+
+    private static function commandPath(): ?string
+    {
+        foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $dir) {
+            $path = $dir . '/' . self::COMMAND;
+            if ($dir !== '' && is_file($path) && is_executable($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 }

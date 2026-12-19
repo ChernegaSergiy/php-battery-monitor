@@ -17,18 +17,8 @@ class BatteryReaderFactory
 
     private static function isTermux(): bool
     {
-        if (PHP_OS_FAMILY !== 'Linux') {
-            return false;
-        }
-
-        if (TermuxBatteryReader::isAvailable()) {
-            return true;
-        }
-
-        $prefix = getenv('PREFIX');
-        $termuxVersion = getenv('TERMUX_VERSION');
-
-        return $prefix !== false && str_contains($prefix, 'data/data/com.termux')
-            || $termuxVersion !== false;
+        return (string) getenv('TERMUX_VERSION') !== ''
+            || str_contains((string) getenv('PREFIX'), '/com.termux/')
+            || TermuxBatteryReader::isAvailable();
     }
 }
