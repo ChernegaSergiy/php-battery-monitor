@@ -1,16 +1,22 @@
+[![Stand With Ukraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/banner-direct-single.svg)](https://stand-with-ukraine.pp.ua)
+
 # Battery Monitor Bot
+
+[![Latest Stable Version](https://img.shields.io/packagist/v/chernegasergiy/battery-monitor.svg?label=Packagist&logo=packagist)](https://packagist.org/packages/chernegasergiy/battery-monitor)
+[![Total Downloads](https://img.shields.io/packagist/dt/chernegasergiy/battery-monitor.svg?label=Downloads&logo=packagist)](https://packagist.org/packages/chernegasergiy/battery-monitor)
+[![License](https://img.shields.io/packagist/l/chernegasergiy/battery-monitor.svg?label=Licence&logo=open-source-initiative)](https://packagist.org/packages/chernegasergiy/battery-monitor)
 
 This repository contains a robust PHP application for monitoring laptop battery status on Linux systems. It leverages the `sysfs` interface to read power supply data and sends notifications via Telegram. The project is built with strict adherence to modern PHP standards, including PSR-12 for coding style and PSR-3 for logging.
 
-## Key Features
+## Features
 
-- **Real-time Monitoring** via Linux sysfs interface.
-- **Telegram Notifications** for status updates and critical battery warnings.
-- **Object-Oriented Design** following SOLID principles.
-- **PSR-3 Logging** with a custom file-based logger implementation.
-- **Robust Error Handling** including retry logic for API requests.
-- **Strict Typing** utilizing PHP 8.1+ features.
-- **DTO Implementation** for type-safe data transfer between services.
+- **Real-time Monitoring**: Reads charge level, charging state, temperature, health and current draw directly from the Linux `sysfs` interface (`/sys/class/power_supply/battery/`).
+- **Telegram Notifications**: Sends a status message on startup, hourly at a configurable minute and on demand via an inline Refresh Data button, followed by a warning when the charge is at or below `critical_threshold`.
+- **Object-Oriented Design**: Separates responsibilities into `BatteryReader`, `MessageFormatter`, `TelegramClient` and `Configuration`, with the logger injected into `Application` through `LoggerInterface`.
+- **PSR-3 Logging**: Writes timestamped entries for all eight PSR-3 log levels to a file through `FileLogger`, with the context serialized as JSON.
+- **Robust Error Handling**: Retries failed Telegram API requests with a configurable attempt limit and delay, falls back to placeholder values when a battery parameter cannot be read, and keeps the main loop running after unexpected errors.
+- **Strict Typing**: Enables `strict_types` in every file and uses PHP 8.1 features such as `readonly` properties.
+- **DTO Implementation**: Passes battery state between `BatteryReader`, `MessageFormatter` and `Application` as an immutable `BatteryStatus` object.
 
 ## Requirements
 
@@ -23,20 +29,20 @@ This repository contains a robust PHP application for monitoring laptop battery 
 
 ```
 src/
-+-- Application.php              # Main application logic and event loop
++-- Application.php               # Main application logic and event loop
 +-- Config/
-|   \-- Configuration.php        # Settings management and retrieval
+|   \-- Configuration.php         # Settings management and retrieval
 +-- Dto/
-|   \-- BatteryStatus.php        # Data Transfer Object for battery state
+|   \-- BatteryStatus.php         # Data Transfer Object for battery state
 +-- Exception/
-|   \-- BatteryReadException.php # Custom exception for read failures
+|   \-- BatteryReadException.php  # Custom exception for read failures
 +-- Logger/
-|   +-- FileLogger.php           # File-based logging implementation
-|   \-- LoggerInterface.php      # PSR-3 compatible interface
+|   +-- FileLogger.php            # File-based logging implementation
+|   \-- LoggerInterface.php       # PSR-3 compatible interface
 \-- Service/
-    +-- BatteryReader.php        # Parses /sys/class/power_supply data
-    +-- MessageFormatter.php     # Formats Telegram messages (HTML)
-    \-- TelegramClient.php       # Async cURL client with retry logic
+    +-- BatteryReader.php         # Parses /sys/class/power_supply data
+    +-- MessageFormatter.php      # Formats Telegram messages (HTML)
+    \-- TelegramClient.php        # Async cURL client with retry logic
 ```
 
 ## Installation
