@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use BatteryBot\Application;
-use BatteryBot\Config\Configuration;
-use BatteryBot\Logger\FileLogger;
+use ChernegaSergiy\BatteryBot\Application;
+use ChernegaSergiy\BatteryBot\Config\Configuration;
+use ChernegaSergiy\BatteryBot\Logger\FileLogger;
 
 try {
     $config = new Configuration([
