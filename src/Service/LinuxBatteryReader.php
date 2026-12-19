@@ -34,10 +34,10 @@ class LinuxBatteryReader implements BatteryReaderInterface
             $online = $this->value("$dir/online");
             if ($online === '1') {
                 $plugged = match (true) {
-                    $type === 'Mains' => 'AC',
-                    str_starts_with($type ?? '', 'USB') => 'USB',
-                    $type === 'Wireless' => 'Wireless',
-                    default => 'Connected',
+                    $type === 'Mains' || $plugged === 'AC' => 'AC',
+                    str_starts_with($type ?? '', 'USB') || $plugged === 'USB' => 'USB',
+                    $type === 'Wireless' || $plugged === 'Wireless' => 'Wireless',
+                    default => $plugged === 'Unknown' || $plugged === 'N/A' ? 'Connected' : $plugged,
                 };
             } elseif ($online === '0' && $plugged === 'Unknown') {
                 $plugged = 'N/A';
