@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ChernegaSergiy\BatteryBot;
 
 use ChernegaSergiy\BatteryBot\Config\Configuration;
+use ChernegaSergiy\BatteryBot\Exception\BatteryReadException;
 use ChernegaSergiy\BatteryBot\Logger\LoggerInterface;
 use ChernegaSergiy\BatteryBot\Service\BatteryReaderInterface;
 use ChernegaSergiy\BatteryBot\Service\BatteryReaderFactory;
@@ -63,22 +64,38 @@ class Application
 
     private function sendInitialStatus(): void
     {
+        $this->sendScheduledStatus('Initial battery status');
+    }
+
+    private function sendScheduledStatus(string $report): void
+    {
+        $keyboard = [
+            'inline_keyboard' => [[
+                ['text' => '🔄 Refresh Data', 'callback_data' => 'refresh_battery']
+            ]]
+        ];
+
         try {
-            $battery = $this->batteryReader->read();
+            try {
+                $battery = $this->batteryReader->read();
+            } catch (BatteryReadException $e) {
+                $this->logger->error("$report unavailable", ['error' => $e->getMessage()]);
+                $warning = '⚠️ Could not read the battery status. Tap Refresh Data to retry.';
+                if (!$this->telegram->sendMessage($warning, $keyboard)) {
+                    $this->logger->error('Failed to send battery read warning');
+                }
+                return;
+            }
+
             $message = $this->formatter->formatBatteryStatus($battery);
-            
-            $this->telegram->sendMessage($message, [
-                'inline_keyboard' => [[
-                    ['text' => '🔄 Refresh Data', 'callback_data' => 'refresh_battery']
-                ]]
-            ]);
-            
+            if (!$this->telegram->sendMessage($message, $keyboard)) {
+                $this->logger->error("$report delivery failed");
+            } else {
+                $this->logger->info("$report sent");
+            }
             $this->handleCriticalBattery($battery);
-            $this->logger->info('Initial battery status sent');
         } catch (\Throwable $e) {
-            $this->logger->error('Failed to send initial status', [
-                'error' => $e->getMessage()
-            ]);
+            $this->logger->error("$report failed", ['error' => $e->getMessage()]);
         }
     }
 
@@ -141,25 +158,7 @@ class Application
             && $currentTime - $this->lastHourlyCheckTime >= 55
         ) {
             $this->lastHourlyCheckTime = $currentTime;
-            
-            try {
-                $battery = $this->batteryReader->read();
-                $message = $this->formatter->formatBatteryStatus($battery);
-                
-                $this->telegram->sendMessage($message, [
-                    'inline_keyboard' => [[
-                        ['text' => '🔄 Refresh Data', 'callback_data' => 'refresh_battery']
-                    ]]
-                ]);
-                
-                $this->handleCriticalBattery($battery);
-                $this->logger->info("Hourly update sent for hour {$currentHour}");
-            } catch (\Throwable $e) {
-                $this->logger->error('Hourly update failed', [
-                    'error' => $e->getMessage()
-                ]);
-            }
-
+            $this->sendScheduledStatus("Hourly update for hour $currentHour");
             $this->lastHourlyUpdate = $currentHour;
         }
     }
