@@ -61,6 +61,10 @@ try {
     check($status->percentage === '25' && $status->plugged === 'AC', 'Energy ratio and charger');
     check($status->temperature === 31.5 && $status->current === '-73000', 'Linux units');
 
+    putenv('PREFIX=/data/data/com.termux/files/usr');
+    check(BatteryReaderFactory::create() instanceof TermuxBatteryReader, 'Termux detection through PREFIX');
+    putenv('PREFIX');
+
     putenv('TERMUX_VERSION=1');
     $termux = BatteryReaderFactory::create();
     check($termux instanceof TermuxBatteryReader, 'Termux without client');
