@@ -82,11 +82,10 @@ PHP must allow `exec()` to run the client.
 
 ### Verify battery readings
 
-Run these checks from the project directory without sending messages to Telegram.
+Run the reader tests with simulated inputs without sending messages to Telegram.
 
 ```bash
-php test_battery.php  # Show the current device's readings
-php tests/readers.php # Test both readers with simulated inputs
+php tests/readers.php
 ```
 
 ## Configuration
