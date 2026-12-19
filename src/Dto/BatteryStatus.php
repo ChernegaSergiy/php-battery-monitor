@@ -9,7 +9,7 @@ class BatteryStatus
     public function __construct(
         public readonly string $percentage,
         public readonly string $status,
-        public readonly float $temperature,
+        public readonly ?float $temperature,
         public readonly string $plugged,
         public readonly string $health,
         public readonly string $current

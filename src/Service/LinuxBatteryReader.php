@@ -9,99 +9,95 @@ use ChernegaSergiy\BatteryBot\Exception\BatteryReadException;
 
 class LinuxBatteryReader implements BatteryReaderInterface
 {
-    private const BATTERY_PATH = '/sys/class/power_supply/';
-    
-    private const PARAMS = [
-        'percentage' => 'capacity',
-        'status' => 'status',
-        'plugged' => 'capacity_level',
-        'health' => 'cycle_count',
-        'current' => 'power_now',
-    ];
+    public function __construct(private readonly string $root = '/sys/class/power_supply')
+    {
+    }
 
     public function read(): BatteryStatus
     {
-        $batteryPath = $this->findBatteryPath();
-        if ($batteryPath === null) {
-            throw new BatteryReadException('No battery found in ' . self::BATTERY_PATH);
-        }
+        $battery = null;
+        $plugged = 'Unknown';
 
-        $data = [];
+        foreach (glob($this->root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            if ($this->value("$dir/scope") === 'Device') {
+                continue;
+            }
 
-        foreach (self::PARAMS as $key => $param) {
-            try {
-                $data[$key] = $this->readParameter($batteryPath, $param);
-            } catch (BatteryReadException $e) {
-                $data[$key] = $this->getDefaultValue($key);
+            $type = $this->value("$dir/type");
+            if ($type === 'Battery') {
+                if ($this->value("$dir/present") !== '0') {
+                    $battery ??= $dir;
+                }
+                continue;
+            }
+
+            $online = $this->value("$dir/online");
+            if ($online === '1') {
+                $plugged = match (true) {
+                    $type === 'Mains' => 'AC',
+                    str_starts_with($type ?? '', 'USB') => 'USB',
+                    $type === 'Wireless' => 'Wireless',
+                    default => 'Connected',
+                };
+            } elseif ($online === '0' && $plugged === 'Unknown') {
+                $plugged = 'N/A';
             }
         }
 
-        $data['temperature'] = $this->readTemperature($batteryPath);
+        if ($battery === null) {
+            throw new BatteryReadException("No system battery found in {$this->root}");
+        }
 
         return new BatteryStatus(
-            $data['percentage'],
-            $data['status'],
-            (float) $data['temperature'],
-            $data['plugged'],
-            $data['health'],
-            $data['current']
+            $this->percentage($battery),
+            $this->value("$battery/status") ?? 'Unknown',
+            $this->temperature($battery),
+            $plugged,
+            $this->value("$battery/health") ?? 'Unknown',
+            $this->value("$battery/current_now") ?? 'N/A'
         );
     }
 
-    private function findBatteryPath(): ?string
+    private function value(string $path): ?string
     {
-        $dirs = glob(self::BATTERY_PATH . '*');
-        foreach ($dirs as $dir) {
-            if (file_exists($dir . '/capacity') || file_exists($dir . '/charge_now')) {
-                return $dir . '/';
+        $value = trim((string) @file_get_contents($path));
+        return $value === '' ? null : $value;
+    }
+
+    private function percentage(string $dir): string
+    {
+        $capacity = $this->value("$dir/capacity");
+        if (is_numeric($capacity) && $capacity >= 0 && $capacity <= 100) {
+            return $capacity;
+        }
+
+        foreach (['energy', 'charge'] as $unit) {
+            $now = $this->value("$dir/{$unit}_now");
+            $full = $this->value("$dir/{$unit}_full");
+            if (is_numeric($now) && $now >= 0 && is_numeric($full) && $full > 0) {
+                return (string) min(100, round(100 * $now / $full));
             }
         }
+
+        return 'Unknown';
+    }
+
+    private function temperature(string $dir): ?float
+    {
+        $temp = $this->value("$dir/temp");
+        if (is_numeric($temp)) {
+            return $temp / 10;
+        }
+
+        foreach (["$dir/hwmon/hwmon*", "$dir/hwmon*"] as $pattern) {
+            foreach (glob("$pattern/temp*_input") ?: [] as $file) {
+                $temp = $this->value($file);
+                if (is_numeric($temp)) {
+                    return $temp / 1000;
+                }
+            }
+        }
+
         return null;
-    }
-
-    private function readParameter(string $batteryPath, string $param): string
-    {
-        $path = $batteryPath . $param;
-
-        if (!file_exists($path) || !is_readable($path)) {
-            throw new BatteryReadException("Unable to read {$param} from {$path}");
-        }
-
-        $content = @file_get_contents($path);
-        if ($content === false) {
-            throw new BatteryReadException("Failed to read content from {$path}");
-        }
-
-        return trim($content);
-    }
-
-    private function readTemperature(string $batteryPath): string
-    {
-        $hwmonDirs = glob($batteryPath . 'hwmon*/temp*_input');
-        if (!empty($hwmonDirs) && file_exists($hwmonDirs[0])) {
-            $temp = @file_get_contents($hwmonDirs[0]);
-            if ($temp !== false) {
-                return (string) ((int) trim($temp) / 1000);
-            }
-        }
-
-        $tempFile = $batteryPath . 'temp';
-        if (file_exists($tempFile)) {
-            $temp = @file_get_contents($tempFile);
-            if ($temp !== false) {
-                return (string) ((int) trim($temp) / 10);
-            }
-        }
-
-        return '0';
-    }
-
-    private function getDefaultValue(string $key): string
-    {
-        return match ($key) {
-            'percentage' => 'Unknown',
-            'temperature' => '0',
-            default => 'N/A',
-        };
     }
 }

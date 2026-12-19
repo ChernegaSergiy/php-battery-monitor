@@ -10,6 +10,7 @@ class MessageFormatter
 {
     private const PLUGGED_MAP = [
         'AC' => 'Connected to charger',
+        'Connected' => 'Connected',
         'USB' => 'Connected via USB',
         'Wireless' => 'Wireless charging',
         'Fast' => 'Fast charging',
@@ -27,18 +28,25 @@ class MessageFormatter
         'Good' => 'Good condition',
         'Overheat' => 'Overheating',
         'Dead' => 'Battery dead',
+        'Cold' => 'Cold',
+        'Over voltage' => 'Overvoltage',
+        'Unspecified failure' => 'Unspecified failure',
         'Unspecified' => 'Unspecified',
     ];
 
     public function formatBatteryStatus(BatteryStatus $battery): string
     {
+        $charge = is_numeric($battery->percentage) ? $battery->percentage . '%' : 'Unknown';
+        $temperature = $battery->temperature === null ? 'Unknown' : round($battery->temperature, 1) . '°C';
+        $current = is_numeric($battery->current) ? $battery->current . ' µA' : 'Unknown';
+
         return "🔋 Battery Status:\n" .
-            "• Charge Level: {$battery->percentage}%\n" .
+            "• Charge Level: {$charge}\n" .
             '• Charging State: ' . $this->getPluggedStatus($battery->plugged) . "\n" .
             '• Status: ' . $this->getBatteryStatus($battery->status) . "\n" .
-            '• Temperature: ' . round($battery->temperature, 1) . "°C\n" .
+            "• Temperature: {$temperature}\n" .
             '• Health: ' . $this->getHealthStatus($battery->health) . "\n" .
-            "• Current: {$battery->current} µA\n";
+            "• Current: {$current}\n";
     }
 
     public function formatCriticalWarning(BatteryStatus $battery): string
